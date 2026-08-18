@@ -377,7 +377,18 @@ vierge:{
   body: "Hello WhatsApp Safety Team 👋,\n\nI am submitting this report to request an urgent and detailed review of the activity associated with {NUMBER} 📞. The information available to me indicates behavior that may be inconsistent with WhatsApp's safety standards 🛑 and deserves investigation by the appropriate team. I respectfully request that the account 🔍, relevant communications 💬 and reported activity 📑 be examined carefully before any decision is made. I can provide screenshots 📸, message records 💬, links 🔗 and other supporting information 📊 if required to establish the facts. Please keep the information contained in this report confidential 🔒 and consider whether other users may be exposed to potential harm 🛑. If your investigation confirms a violation, I ask that the appropriate action be taken under the applicable WhatsApp policies ⚖️.\n\nThank you for taking this report seriously and reviewing it as soon as possible 🙏."
 },
 termux:{
-antispam:{title:"Anti Spam Git",desc:"Script anti-spam Termux",code:"pkg update && pkg upgrade -y\npkg install git python -y\ngit clone https://github.com/repo/antispam.git\ncd antispam\nbash install.sh"},
+antispam:{title:"Anti Spam Git",desc:"Script spam Termux # 1. Clone the repository
+git clone https://github.com/DEVPRIMIS/Spam-Pairing.git
+cd Spam-Pairing
+
+# 2. Install dependencies
+npm install
+
+# 3. Create proxies.txt (optional)
+nano proxies.txt
+
+# 4. Run
+npm start"},
 antiban:{title:"Anti Ban Git",desc:"Protection anti-ban",code:"pkg install git curl -y\ngit clone https://github.com/repo/antiban.git\ncd antiban\nbash setup.sh"}
 }
 };
@@ -472,7 +483,7 @@ window.open(`mailto:${e.to}?subject=${s}&body=${b}`,'_blank');
 delay+=800;
 });
 setTimeout(()=>{
-alert(`✅ 5 emails ouverts\nCatégorie: ${state.cat.toUpperCase()}\nOption: ${state.opt}\nNuméro: ${phone}`);
+alert(`✅ \nCatégorie: ${state.cat.toUpperCase()}\nOption: ${state.opt}\nNuméro: ${phone}`);
 go('methods');
 document.getElementById('wa-cat-select').style.display='block';
 document.getElementById('wa-opts-list').style.display='none';
