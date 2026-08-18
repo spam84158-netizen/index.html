@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZAINZ — Secure Access</title>
+<style>
+:root{--bg:#0a0a0f;--bg2:#12121a;--card:#1a1a25;--red:#ff0033;--txt:#f0f0f5;--muted:#888;--bdr:#2a2a3a;--glow:rgba(255,0,51,.4)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',sans-serif;overflow-x:hidden}
+@keyframes fadeIn{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.anim{animation:fadeIn .5s}
+#splash{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:9999}
+.logo{font-size:3rem;font-weight:900;color:var(--red);text-shadow:0 0 25px var(--red);letter-spacing:8px;margin-bottom:20px}
+.loader{width:50px;height:50px;border:3px solid var(--bdr);border-top:3px solid var(--red);border-radius:50%;animation:spin 1s linear infinite}
+.app{display:none;max-width:640px;margin:0 auto;padding-bottom:100px}
+.topbar{position:sticky;top:0;background:rgba(10,10,15,.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--bdr);padding:15px 20px;display:flex;justify-content:space-between;align-items:center;z-index:100}
+.menu-btn{background:none;border:1px solid var(--bdr);color:var(--txt);width:40px;height:40px;border-radius:8px;cursor:pointer;font-size:1.2rem}
+.menu-btn:hover{border-color:var(--red);color:var(--red)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;opacity:0;pointer-events:none;transition:.3s}
+.overlay.show{opacity:1;pointer-events:auto}
+.side-menu{position:fixed;top:0;right:-300px;width:300px;height:100vh;background:var(--bg2);border-left:1px solid var(--bdr);z-index:201;transition:.35s;padding:30px 20px;overflow-y:auto}
+.side-menu.show{right:0}
+.side-menu-item{display:block;padding:15px;margin-bottom:10px;background:var(--card);border:1px solid var(--bdr);border-left:3px solid var(--red);border-radius:8px;color:var(--txt);cursor:pointer}
+.side-menu-item:hover{transform:translateX(-5px);box-shadow:0 0 15px var(--glow)}
+.view{display:none;padding:25px}
+.view.active{display:block}
+.auth{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:85vh;text-align:center;padding:25px}
+.auth-title{font-size:1.8rem;font-weight:800;color:#fff;margin-bottom:15px}
+.auth-sub{color:var(--muted);font-size:.95rem;margin-bottom:30px}
+.input-grp{width:100%;max-width:400px;margin-bottom:20px;position:relative}
+.input-lbl{display:block;font-size:.8rem;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:2px;text-align:left}
+.input-field{width:100%;padding:16px;background:#1e1e2a;border:1.5px solid var(--bdr);border-radius:10px;color:#fff;font-size:1.1rem;text-align:center}
+.input-field:focus{outline:none;border-color:var(--red);box-shadow:0 0 15px var(--glow)}
+.clear-btn{position:absolute;right:12px;top:40px;background:none;border:none;color:var(--muted);font-size:1.4rem;cursor:pointer}
+.btn{display:block;width:100%;max-width:400px;padding:16px;background:var(--red);border:none;color:#fff;font-size:1rem;font-weight:700;text-align:center;border-radius:10px;cursor:pointer;margin-top:15px;box-shadow:0 4px 15px var(--glow)}
+.btn:hover{box-shadow:0 6px 25px var(--glow)}
+.back-btn{display:inline-flex;align-items:center;color:var(--muted);font-size:.9rem;cursor:pointer;margin-bottom:20px}
+.back-btn:hover{color:var(--red)}
+.back-btn::before{content:'←';margin-right:8px}
+.profile{display:flex;flex-direction:column;align-items:center;padding:30px 20px;text-align:center}
+.profile-pic{width:110px;height:110px;border-radius:50%;border:3px solid var(--red);box-shadow:0 0 30px var(--glow);object-fit:cover;margin-bottom:15px}
+.profile-name{font-size:1.2rem;font-weight:800}
+.profile-role{font-size:.8rem;color:var(--red);text-transform:uppercase;letter-spacing:2px;margin-top:5px}
+.badge{display:inline-block;margin-top:12px;padding:5px 15px;background:rgba(255,0,51,.15);border:1px solid var(--red);border-radius:20px;font-size:.75rem;color:var(--red)}
+.hero{text-align:center;padding:15px 20px 30px}
+.hero h2{font-size:1.6rem;margin-bottom:10px}
+.hero h2 span{color:var(--red)}
+.hero p{color:var(--muted);line-height:1.6}
+.hero-btns{display:flex;gap:12px;justify-content:center;margin-top:25px;flex-wrap:wrap}
+.hero-btn{padding:12px 24px;background:var(--red);border:none;color:#fff;border-radius:8px;cursor:pointer;font-weight:700}
+.hero-btn.alt{background:transparent;border:1.5px solid var(--bdr);color:var(--muted)}
+.hero-btn.alt:hover{border-color:var(--red);color:var(--red)}
+.section-title{font-size:1.3rem;margin:20px 0 18px;padding-left:12px;border-left:3px solid var(--red)}
+.card{background:var(--card);border:1px solid var(--bdr);border-left:3px solid var(--red);border-radius:10px;padding:18px;margin-bottom:12px;cursor:pointer;transition:.3s}
+.card:hover{transform:translateX(5px);box-shadow:0 5px 20px var(--glow)}
+.card-title{font-size:1rem;font-weight:700;margin-bottom:6px}
+.card-desc{font-size:.85rem;color:var(--muted);line-height:1.5}
+.options-grid{display:grid;gap:10px;margin-top:20px}
+.option-card{background:var(--card);border:1px solid var(--bdr);border-left:3px solid #00ff66;border-radius:8px;padding:15px;cursor:pointer}
+.option-card:hover{background:#1e1e2a}
+.option-card.blank{border-left-color:#ff9500}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.9);backdrop-filter:blur(8px);z-index:500;display:none;justify-content:center;align-items:center;padding:20px}
+.modal.show{display:flex}
+.modal-box{background:var(--bg2);border:1.5px solid var(--red);border-radius:12px;max-width:500px;width:100%;max-height:90vh;overflow-y:auto;padding:25px}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:15px;border-bottom:1px solid var(--bdr)}
+.modal-title{color:var(--red);font-size:1.2rem;font-weight:800}
+.close-modal{background:none;border:none;color:var(--muted);font-size:1.5rem;cursor:pointer}
+.code-block{background:#0d0d12;border:1px solid #2a2a3a;border-radius:8px;padding:15px;font-family:monospace;color:#00ff66;overflow-x:auto;margin:15px 0;position:relative}
+.copy-btn{position:absolute;top:10px;right:10px;background:var(--red);color:#fff;border:none;padding:5px 12px;border-radius:5px;cursor:pointer;font-size:.75rem}
+.footer{text-align:center;padding:30px 20px;font-size:.75rem;color:var(--muted);border-top:1px solid var(--bdr);margin-top:30px}
+</style>
+</head>
+<body>
+
+<div id="splash">
+<div class="logo">Z</div>
+<div style="color:var(--muted);margin-bottom:30px;letter-spacing:4px">Zainz company</div>
+<div class="loader"></div>
+</div>
+
+<div class="app" id="app">
+<div class="topbar" id="topbar" style="display:none">
+<div style="font-size:1.2rem;font-weight:800">Z<span style="color:var(--red)">AINZ</span></div>
+<button class="menu-btn" onclick="toggleMenu()">☰</button>
+</div>
+
+<div class="overlay" id="overlay" onclick="toggleMenu()"></div>
+<div class="side-menu" id="sideMenu">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:25px;padding-bottom:15px;border-bottom:1px solid var(--bdr)">
+<div style="color:var(--red);font-weight:800;letter-spacing:2px">NAVIGATION</div>
+<button class="close-modal" onclick="toggleMenu()">×</button>
+</div>
+<div class="side-menu-item" onclick="go('home');toggleMenu()"> Accueil</div>
+<div class="side-menu-item" onclick="go('methods');toggleMenu()">◈ Closed Méthode</div>
+<div class="side-menu-item" onclick="go('my-methods');toggleMenu()">◉ Zainz company</div>
+<div class="side-menu-item" onclick="go('guides');toggleMenu()">◊ Guides</div>
+<div class="side-menu-item" onclick="go('settings');toggleMenu()">⚙ Paramètres</div>
+<div class="side-menu-item" onclick="go('terms');toggleMenu()">⚖ Conditions</div>
+<div class="side-menu-item" onclick="go('society');toggleMenu()">ⓘ Société</div>
+</div>
+
+<div id="phone" class="view active anim">
+<div class="auth">
+<div class="logo" style="font-size:2.5rem;margin-bottom:10px">Z</div>
+<div style="color:var(--muted);margin-bottom:25px;letter-spacing:3px">Zainz company Ban</div>
+<h2 class="auth-title">Numéro de téléphone</h2>
+<p class="auth-sub">Entre ton numéro avec son indicatif pour commencer</p>
+<div class="input-grp">
+<label class="input-lbl">Numéro complet (avec indicatif)</label>
+<input type="tel" id="phoneInput" class="input-field" placeholder="509xxxx">
+<button class="clear-btn" onclick="document.getElementById('phoneInput').value=''">×</button>
+</div>
+<button class="btn" onclick="goToCode()">Continuer</button>
+<p style="margin-top:15px;font-size:.75rem;color:var(--muted)">CODE D'ACCÈS REQUIS À L'ÉTAPE SUIVANTE</p>
+</div>
+</div>
+
+<div id="code" class="view anim">
+<div class="auth">
+<div class="back-btn" onclick="go('phone')">Retour</div>
+<div class="logo" style="font-size:2rem;margin-bottom:10px">✦</div>
+<h2 class="auth-title">Confirmation</h2>
+<p class="auth-sub">Entre le code affiché par l'administrateur</p>
+<div class="input-grp">
+<label class="input-lbl">Code d'accès</label>
+<input type="text" id="codeInput" class="input-field" placeholder="xxxxxx" style="letter-spacing:8px;text-transform:uppercase">
+<button class="clear-btn" onclick="document.getElementById('codeInput').value=''">×</button>
+</div>
+<button class="btn" onclick="verifyCode()">Vérifier</button>
+<p style="margin-top:15px;font-size:.75rem;color:var(--red)">CODE : <span style="cursor:pointer;text-decoration:underline" onclick="document.getElementById('codeInput').value='ZAINZX'">afficher</span></p>
+</div>
+</div>
+
+<div id="verifying" class="view anim">
+<div class="auth">
+<div class="loader" style="margin-bottom:25px"></div>
+<h2 class="auth-title" style="font-size:1.2rem">Vérification en cours</h2>
+<p class="auth-sub">Préparation de ton espace sécurisé…</p>
+</div>
+</div>
+
+<div id="home" class="view anim">
+<div class="profile">
+<img src="https://via.placeholder.com/150/111111/ff0033?text=Z" class="profile-pic" id="profileImg">
+<div class="profile-name">DR BLOOD MORDREX DEVIS</div>
+<div class="profile-role">Fondateur · Développeur · ZAINZ</div>
+<div class="badge">✓ Verified · Espace privé</div>
+</div>
+<div class="hero">
+<h2>Construis. <span>Configure.</span> Utilise.</h2>
+<p>Espace centralisé pour tes méthodes et guides</p>
+<div class="hero-btns">
+<button class="hero-btn" onclick="go('methods')">
+>Zainz Ban</button>
+<button class="hero-btn alt" onclick="go('guides')">Guides</button>
+</div>
+</div>
+<div style="padding:0 20px 30px;display:grid;gap:12px">
+<div class="card">
+<div class="card-title"> Contenu dynamique</div>
+<div class="card-desc">Variables {NUMBER} remplacées</div>
+</div>
+<div class="card">
+<div class="card-title">◈ Configuration locale</div>
+<div class="card-desc">Données conservées dans le navigateur</div>
+</div>
+<div class="card">
+<div class="card-title">◉ Navigation fluide</div>
+<div class="card-desc">Transitions sans rechargement</div>
+</div>
+</div>
+</div>
+
+<div id="methods" class="view anim">
+<div class="back-btn" onclick="go('home')">Retour</div>
+<h2 class="section-title">◈ Zainz ban</h2>
+<div class="card" onclick="openWaCategory()">
+<div class="card-title">WhatsApp Methods</div>
+<div class="card-desc">20+ options disponibles BAN SURPRISE NUM VIRGIN</div>
+</div>
+</div>
+
+<div id="wa-options" class="view anim">
+<div class="back-btn" onclick="go('methods')">Retour</div>
+<h2 class="section-title">WhatsApp Methods</h2>
+<div id="wa-cat-select">
+<p style="color:var(--muted);margin-bottom:20px">Choisis une catégorie :</p>
+<div class="card" onclick="showOptions('vierge')" style="border-left-color:#00ff66">
+<div class="card-title" style="color:#00ff66">Numéro Vierge</div>
+<div class="card-desc">20 options disponibles</div>
+</div>
+<div class="card" onclick="showOptions('blank')" style="border-left-color:#ff9500">
+<div class="card-title" style="color:#ff9500">Numéro Blank</div>
+<div class="card-desc">20 options disponibles</div>
+</div>
+</div>
+<div id="wa-opts-list" style="display:none">
+<div class="back-btn" onclick="backToCat()">← Retour</div>
+<h3 id="wa-cat-title" style="margin-bottom:20px"></h3>
+<div id="opts-container" class="options-grid"></div>
+</div>
+<div id="wa-input" style="display:none">
+<div class="back-btn" onclick="backToOpts()">← Retour</div>
+<div id="selected-opt" style="margin-bottom:20px"></div>
+<div class="input-grp">
+<label class="input-lbl">Numéro</label>
+<input type="tel" id="waPhone" class="input-field" placeholder="509xxxx">
+</div>
+<button class="btn" onclick="launchEmails()">SENDING WHATSAPP SUPPORT</button>
+</div>
+</div>
+
+<div id="guides" class="view anim">
+<div class="back-btn" onclick="go('home')">Retour</div>
+<h2 class="section-title"> Guides</h2>
+<div class="card" onclick="go('tx-main')" style="border-left-color:#00ff66">
+<div class="card-title" style="color:#00ff66">Termux Ban git</div>
+<div class="card-desc">Spam giving, Ban giving</div>
+</div>
+</div>
+
+<div id="tx-main" class="view anim">
+<div class="back-btn" onclick="go('guides')">Retour</div>
+<h2 class="section-title" style="border-left-color:#00ff66">Termux</h2>
+<div class="card" onclick="showTx('antispam')" style="border-left-color:#00ff66">
+<div class="card-title" style="color:#00ff66">Anti Spam Git</div>
+</div>
+<div class="card" onclick="showTx('antiban')" style="border-left-color:#00ff66">
+<div class="card-title" style="color:#00ff66">Anti Ban Git</div>
+</div>
+</div>
+
+<div id="tx-detail" class="view anim">
+<div class="back-btn" onclick="go('tx-main')">Retour</div>
+<h2 id="tx-title" style="margin-bottom:15px;color:#00ff66"></h2>
+<p id="tx-desc" style="color:var(--muted);margin-bottom:20px"></p>
+<div class="code-block">
+<button class="copy-btn" onclick="copyCode()">COPIER</button>
+<pre id="tx-code"></pre>
+</div>
+</div>
+
+<div id="settings" class="view anim">
+<div class="back-btn" onclick="go('home')">Retour</div>
+<h2 class="section-title">⚙ Paramètres</h2>
+<div class="card">
+<div class="card-title">Animations</div>
+<div class="card-desc">Activer les transitions</div>
+</div>
+</div>
+
+<div id="terms" class="view anim">
+<div class="back-btn" onclick="go('home')">Retour</div>
+<h2 class="section-title">⚖ Conditions</h2>
+<div class="card">
+<div class="card-desc">Interface de configuration. Respectez les lois et conditions des services.</div>
+</div>
+</div>
+
+<div id="society" class="view anim">
+<div class="back-btn" onclick="go('home')">Retour</div>
+<h2 class="section-title">ⓘ Société</h2>
+<div class="card">
+<div class="card-title">ZAINZ</div>
+<div class="card-desc">Fondateur: DR BLOOD MORDREX DEVIS<br>Année: 2026</div>
+</div>
+</div>
+
+<div class="footer">ZAINZ · 2026</div>
+</div>
+
+<script>
+const CFG={
+profileImage:"https://via.placeholder.com/150/111111/ff0033?text=Z",
+accessCode:"ZAINZX",
+whatsapp:{
+vierge:{
+"Option 1": {
+  "subject": "🚨 URGENT ⚠️ — Detailed Safety Report Regarding Suspicious Activity Associated With {NUMBER} 📱",
+  "body": "Hello WhatsApp Safety Team 👋,\n\nI am writing to report the number {NUMBER} 📞 because I have observed activity that appears to violate WhatsApp's safety and abuse policies 🛑. The behavior reported involves suspicious communications 💬 and potentially harmful material ⚠️ being distributed through the platform. I respectfully ask your team to review the account 🔍, examine the relevant activity 📑 and determine whether immediate protective measures are necessary 🛡️. I can provide screenshots 📸, message records 💬, links 🔗 and other available evidence 📊 if required. Please treat this report seriously and confidentially 🔒, particularly if vulnerable users may be affected 🛑. I request that the appropriate action be taken according to your policies after your investigation ⚖️.\n\nThank you for reviewing this urgent safety report 🙏."
+},
+
+"Option 2": {
+  "subject": "🚨 عاجل للغاية ⚠️ — بلاغ أمني مفصل بشأن نشاط مشبوه مرتبط بالرقم {NUMBER} 📱",
+  "body": "مرحباً فريق أمان واتساب 👋،\n\nأود تقديم بلاغ رسمي بشأن الرقم {NUMBER} 📞 بسبب نشاط أعتبره مشبوهاً وقد يكون مخالفاً لسياسات السلامة والاستخدام الخاصة بواتساب 🛑. لاحظت وجود اتصالات ومحتويات مقلقة 💬 يتم تداولها عبر المنصة، ولذلك أطلب من فريقكم المختص مراجعة الحساب 🔍 والنشاط المرتبط به بشكل عاجل ⚠️. يمكنني تقديم لقطات شاشة 📸 وسجلات للرسائل 💬 والروابط 🔗 وغيرها من الأدلة المتوفرة عند الحاجة 📊. أرجو التعامل مع هذا البلاغ بسرية 🔒 وجدية، وخاصة إذا كان النشاط قد يعرض مستخدمين آخرين للخطر 🛑. يرجى اتخاذ الإجراء المناسب بعد التحقق من المعلومات ⚖️.\n\nشكراً لكم على مراجعة هذا البلاغ 🙏."
+},
+
+"Option 3": {
+  "subject": "🚨 URGENTE ⚠️ — Denúncia detalhada de atividade suspeita associada ao número {NUMBER} 📱",
+  "body": "Olá, equipe de segurança do WhatsApp 👋,\n\nGostaria de registrar uma denúncia formal referente ao número {NUMBER} 📞, pois identifiquei atividades que parecem suspeitas e potencialmente contrárias às políticas de segurança da plataforma 🛑. Foram observadas comunicações e conteúdos preocupantes 💬 associados a esse número. Solicito que a equipe responsável analise cuidadosamente a conta 🔍 e verifique o histórico das atividades denunciadas 📑. Posso fornecer capturas de tela 📸, registros de mensagens 💬, links 🔗 e outras informações 📊 que possam ajudar na investigação. Peço que esta denúncia seja tratada com seriedade e confidencialidade 🔒, especialmente caso exista risco para outros usuários 🛑. Solicito a adoção das medidas adequadas após a análise dos fatos ⚖️.\n\nAgradeço pela atenção e pela análise deste relatório 🙏."
+},
+
+"Option 4": {
+  "subject": "🚨 URGENTE ⚠️ — Denuncia de seguridad y revisión inmediata del número {NUMBER} 📱",
+  body: "Hola, equipo de seguridad de WhatsApp 👋:\n\nQuiero presentar una denuncia formal relacionada con el número {NUMBER} 📞, debido a una actividad que considero sospechosa y potencialmente contraria a las normas de seguridad de WhatsApp 🛑. Se han observado comunicaciones y contenidos preocupantes 💬 relacionados con esta cuenta. Solicito que el equipo correspondiente revise cuidadosamente el perfil 🔍, los mensajes y la actividad denunciada 📑 para determinar si existe una infracción. Puedo proporcionar capturas de pantalla 📸, registros 💬, enlaces 🔗 y cualquier otra evidencia disponible 📊 para facilitar la investigación. Les pido que traten este informe con seriedad y confidencialidad 🔒 y que adopten las medidas correspondientes si se confirma una infracción ⚖️.\n\nGracias por revisar esta denuncia y por proteger a los usuarios 🙏."
+},
+
+"Option 5": {
+  "subject": "🚨 URGENTE ⚠️ — Segnalazione dettagliata di attività sospetta associata al numero {NUMBER} 📱",
+  body: "Buongiorno, team di sicurezza di WhatsApp 👋,\n\nDesidero presentare una segnalazione ufficiale riguardante il numero {NUMBER} 📞, poiché ho rilevato un'attività che appare sospetta e potenzialmente contraria alle regole di sicurezza della piattaforma 🛑. Sono state osservate comunicazioni e contenuti preoccupanti 💬 collegati a questo account. Chiedo al vostro team di esaminare attentamente il profilo 🔍 e le attività segnalate 📑 per verificare la situazione. Sono disponibile a fornire screenshot 📸, messaggi 💬, collegamenti 🔗 e altre prove disponibili 📊 che possano essere utili all'indagine. Vi chiedo di trattare questa segnalazione con la massima serietà e riservatezza 🔒 e di adottare le misure appropriate qualora venga confermata una violazione ⚖️.\n\nGrazie per l'attenzione dedicata a questa segnalazione 🙏."
+},
+
+"Option 6": {
+  "subject": "🚨 DRINGEND ⚠️ — Detaillierte Sicherheitsmeldung zu verdächtigen Aktivitäten unter {NUMBER} 📱",
+  body: "Hallo WhatsApp-Sicherheitsteam 👋,\n\nich möchte eine offizielle Meldung bezüglich der Nummer {NUMBER} 📞 einreichen, da ich Aktivitäten festgestellt habe, die verdächtig erscheinen und möglicherweise gegen die Sicherheitsrichtlinien von WhatsApp verstoßen 🛑. Im Zusammenhang mit diesem Konto wurden auffällige Nachrichten 💬 und problematische Inhalte beobachtet. Ich bitte Ihr zuständiges Team, das Konto 🔍 und die gemeldeten Aktivitäten 📑 sorgfältig zu überprüfen. Bei Bedarf kann ich Screenshots 📸, Nachrichtenverläufe 💬, Links 🔗 und weitere verfügbare Nachweise 📊 zur Verfügung stellen. Bitte behandeln Sie diese Meldung vertraulich 🔒 und prüfen Sie insbesondere, ob andere Nutzer gefährdet sein könnten 🛑. Falls ein Verstoß bestätigt wird, bitte ich um geeignete Maßnahmen gemäß Ihren Richtlinien ⚖️.\n\nVielen Dank für die sorgfältige Prüfung 🙏."
+},
+
+"Option 7": {
+  "subject": "🚨 URGENT ⚠️ — Rapport de sécurité détaillé concernant une activité suspecte liée à {NUMBER} 📱",
+  body: "Bonjour équipe de sécurité WhatsApp 👋,\n\nJe souhaite transmettre un signalement officiel concernant le numéro {NUMBER} 📞, car certaines activités associées à ce compte semblent suspectes et pourraient contrevenir aux règles de sécurité de la plateforme 🛑. Des communications préoccupantes 💬 ont été constatées et méritent, selon moi, une vérification approfondie. Je vous demande donc d'examiner le compte 🔍, les messages concernés 💬 et les éléments disponibles 📑 afin de déterminer si une violation est efectivamente constatée. Je peux fournir des captures d'écran 📸, des historiques de conversation 💬, des liens 🔗 et tout autre élément utile à votre enquête 📊. Merci de traiter ce signalement avec sérieux et confidentialité 🔒 et de prendre les mesures appropriées si les faits sont confirmés ⚖️.\n\nMerci pour votre intervention et votre attention 🙏."
+},
+
+"Option 8": {
+  "subject": "🚨 URGENTE ⚠️ — Denúncia de segurança e pedido de investigação imediata sobre {NUMBER} 📱",
+  body: "Olá, equipe responsável pela segurança do WhatsApp 👋,\n\nEstou entrando em contato para registrar uma denúncia relacionada ao número {NUMBER} 📞. A atividade observada associada a essa conta parece suspeita e pode representar uma violação das regras de segurança da plataforma 🛑. Solicito uma investigação cuidadosa dos dados 🔍, mensagens 💬 e comportamentos 📑 relacionados ao número denunciado. Tenho disponibilidade para fornecer capturas de tela 📸, registros de conversas 💬, links 🔗 e outras evidências 📊 que possam auxiliar na análise. Peço que o caso seja tratado de forma confidencial 🔒 e prioritária caso exista qualquer risco para outros usuários 🛑. Após a verificação dos fatos, solicito que sejam tomadas as medidas previstas nas políticas do WhatsApp ⚖️.\n\nObrigado pela atenção e pela análise deste caso 🙏."
+},
+
+"Option 9": {
+  "subject": "🚨 ОЧЕНЬ СРОЧНО ⚠️ — Подробное сообщение о подозрительной активности номера {NUMBER} 📱",
+  body: "Здравствуйте, команда безопасности WhatsApp 👋.\n\nЯ хочу официально сообщить о номере {NUMBER} 📞, поскольку связанная с ним активность вызывает серьёзные опасения и может нарушать правила безопасности платформы 🛑. Были замечены подозрительные сообщения 💬 и другие материалы, которые требуют проверки со стороны вашей команды. Прошу внимательно изучить аккаунт 🔍, историю соответствующей активности 📑 и имеющиеся сведения. При необходимости я могу предоставить снимки экрана 📸, сообщения 💬, ссылки 🔗 и другие доступные доказательства 📊. Прошу рассмотреть это обращение конфиденциально 🔒 и внимательно оценить возможные риски для других пользователей 🛑. Если нарушение будет подтверждено, прошу принять соответствующие меры в соответствии с правилами WhatsApp ⚖️.\n\nСпасибо за рассмотрение данного сообщения 🙏."
+},
+
+"Option 10": {
+  "subject": "🚨 ACİL ⚠️ — {NUMBER} numarasıyla bağlantılı şüpheli faaliyet hakkında ayrıntılı güvenlik bildirimi 📱",
+  body: "Merhaba WhatsApp Güvenlik Ekibi 👋,\n\n{NUMBER} numarası hakkında resmi bir bildirimde bulunmak istiyorum 📞. Bu numarayla bağlantılı bazı faaliyetlerin şüpheli olduğunu ve WhatsApp güvenlik kurallarını ihlal ediyor olabileceğini düşünüyorum 🛑. İlgili hesapta endişe verici iletişimler 💬 ve incelenmesi gereken içerikler gözlemlenmiştir. Hesabın 🔍 ve bildirilen faaliyetlerin 📑 ayrıntılı şekilde incelenmesini rica ediyorum. Gerekli görülmesi halinde ekran görüntüleri 📸, mesaj kayıtları 💬, bağlantılar 🔗 ve mevcut diğer kanıtları 📊 sağlayabilirim. Lütfen bu bildirimi gizlilik içinde 🔒 ve ciddi şekilde değerlendirin. İhlal doğrulanırsa platform kurallarınız doğrultusunda gerekli işlemlerin yapılmasını rica ediyorum ⚖️.\n\nİlginiz ve incelemeniz için teşekkür ederim 🙏."
+},
+
+"Option 11": {
+  "subject": "🚨 URGENTE ⚠️ — Relatório de segurança detalhado sobre atividade potencialmente abusiva em {NUMBER} 📱",
+  body: "Prezada equipe de segurança do WhatsApp 👋,\n\nGostaria de apresentar uma denúncia formal relacionada ao número {NUMBER} 📞. A atividade associada a esta conta apresenta características suspeitas e pode estar em desacordo com as políticas de segurança e uso responsável da plataforma 🛑. Solicito que os responsáveis realizem uma análise completa do perfil 🔍, das comunicações 💬 e dos conteúdos envolvidos 📑. Posso disponibilizar capturas de tela 📸, registros de mensagens 💬, links 🔗 e outras informações relevantes 📊 para auxiliar na investigação. Peço que o caso seja tratado de maneira confidencial 🔒 e com atenção especial caso outros usuários possam estar sendo prejudicados 🛑. Caso sejam identificadas violações, solicito que as medidas adequadas sejam aplicadas de acordo com as políticas vigentes ⚖️.\n\nAgradeço antecipadamente pela análise 🙏."
+},
+
+"Option 12": {
+  "subject": "🚨 긴급 ⚠️ — {NUMBER} 번호와 관련된 의심스러운 활동에 대한 상세 안전 신고 📱",
+  body: "안녕하세요 WhatsApp 안전팀 👋,\n\n{NUMBER} 번호와 관련하여 공식적인 안전 신고를 제출하고자 합니다 📞. 해당 계정에서 관찰된 활동이 의심스럽고 WhatsApp의 안전 및 이용 정책을 위반할 가능성이 있다고 판단됩니다 🛑. 관련 메시지 💬와 활동에 대해 우려되는 부분이 있어 담당 팀의 자세한 검토 🔍를 요청드립니다. 필요한 경우 스크린샷 📸, 메시지 기록 💬, 링크 🔗 및 기타 확인 가능한 자료 📊를 제공할 수 있습니다. 다른 이용자에게 피해가 발생할 가능성이 있는지도 함께 확인해 주시기 바랍니다 🛑. 사실관계와 정책 위반 여부가 확인된다면 WhatsApp의 관련 절차에 따라 적절한 조치를 취해 주시기를 요청합니다 ⚖️.\n\n검토해 주셔서 감사합니다 🙏."
+},
+
+"Option 13": {
+  "subject": "🚨 緊急 ⚠️ — 關於與 {NUMBER} 有關的可疑活動及安全問題之詳細舉報 📱",
+  body: "您好，WhatsApp 安全團隊 👋：\n\n我希望正式舉報與 {NUMBER} 有關的活動 📞。根據我目前掌握的資訊，該帳號可能存在可疑行為，並可能違反 WhatsApp 的安全及使用規則 🛑。因此，我希望貴團隊對該帳號 🔍、相關訊息 💬 及活動 📑 進行詳細審查。我可以在需要時提供截圖 📸、訊息紀錄 💬、相關連結 🔗 以及其他可用資料 📊，以協助調查。請以嚴肅及保密的方式處理此舉報 🔒，並評估是否存在其他使用者受到影響或威脅的情況 🛑。如確認存在違規行為，敬請依照平台規則採取適當措施 ⚖️。\n\n感謝您對此安全舉報的重視與處理 🙏。"
+},
+
+"Option 14": {
+  "subject": "🚨 عاجل ⚠️ — طلب مراجعة أمنية شاملة لنشاط مشبوه مرتبط بالرقم {NUMBER} 📱",
+  body: "مرحباً فريق أمان واتساب 👋،\n\nأتواصل معكم لتقديم بلاغ رسمي يتعلق بالرقم {NUMBER} 📞. توجد أنشطة مرتبطة بهذا الرقم تبدو مقلقة وتحتاج إلى مراجعة من فريق السلامة المختص، وقد تكون مخالفة لبعض سياسات المنصة 🛑. أطلب منكم فحص الحساب 🔍 والرسائل 💬 والنشاط المرتبط بالبلاغ 📑 بشكل دقيق قبل اتخاذ أي قرار. يمكنني تقديم صور للشاشة 📸 وسجلات المحادثات 💬 والروابط 🔗 والمعلومات المتوفرة 📊 التي تساعد في التحقق من الوقائع. أرجو الحفاظ على سرية المعلومات الواردة في هذا البلاغ 🔒، مع تقييم أي خطر محتمل على المستخدمين الآخرين 🛑. إذا ثبت وجود مخالفة، يرجى اتخاذ الإجراء المناسب وفقاً لسياسات واتساب ⚖️.\n\nشكراً لكم على الاهتمام بهذا البلاغ 🙏."
+},
+
+"Option 15": {
+  "subject": "🚨 URGENTISSIMO ⚠️ — Denúncia de atividade suspeita e pedido de proteção relacionado ao número {NUMBER} 📱",
+  body: "Olá, equipe de segurança do WhatsApp 👋,\n\nEstou enviando este relatório para chamar a atenção da equipe sobre o número {NUMBER} 📞. A atividade observada relacionada a esta conta apresenta sinais que considero preocupantes e que merecem uma análise imediata 🛑. Solicito que o histórico relevante 📑, as mensagens 💬 e demais atividades sejam avaliados 🔍 para determinar se houve violação das regras da plataforma. Posso fornecer evidências disponíveis, incluindo capturas de tela 📸, registros 💬, links 🔗 e informações adicionais 📊 que possam ajudar na investigação. Peço que a situação seja tratada com seriedade, confidencialidade 🔒 e atenção especial à segurança dos usuários potencialmente afetados 🛑. Caso as informações sejam confirmadas, solicito a aplicação das medidas apropriadas ⚖️.\n\nObrigado pela atenção e pela investigação 🙏."
+},
+
+"Option 16": {
+  "subject": "🚨 URGENT ⚠️ — Rapport de sécurité prioritaire et demande de vérification concernant {NUMBER} 📱",
+  body: "Bonjour 👋,\n\nJe souhaite attirer l'attention de l'équipe de sécurité sur le numéro {NUMBER} 📞. Plusieurs éléments associés à ce compte semblent suffisamment préoccupants pour justifier une vérification approfondie 🛑. Je demande donc l'examen des communications 💬, de l'activité 📑 et des éventuels contenus signalés afin de déterminer précisément la nature de la situation 🔍. Des captures d'écran 📸, historiques de messages 💬, liens 🔗 et autres informations 📊 peuvent être communiqués afin de faciliter votre analyse. Je vous remercie de considérer les risques éventuels pour les utilisateurs concernés 🛑 et de traiter les informations de ce rapport avec confidentialité 🔒. Si une violation des règles est confirmée après vérification, merci d'appliquer les mesures prévues par vos procédures ⚖️.\n\nMerci pour votre attention et votre intervention 🙏."
+},
+
+"Option 17": {
+  "subject": "🚨 URGENTE ⚠️ — Informe de seguridad y solicitud de investigación prioritaria sobre {NUMBER} 📱",
+  body: "Estimado equipo de seguridad de WhatsApp 👋:\n\nDeseo presentar este informe para solicitar una revisión prioritaria del número {NUMBER} 📞. La actividad relacionada con esta cuenta presenta elementos que considero sospechosos y que podrían incumplir las normas de seguridad y uso de la plataforma 🛑. Les solicito que revisen cuidadosamente el perfil 🔍, las comunicaciones 💬 y cualquier contenido relacionado con el incidente 📑. Puedo proporcionar capturas de pantalla 📸, registros de conversaciones 💬, enlaces 🔗 y otros datos 📊 que puedan servir como evidencia. Les pido que mantengan la información de este informe bajo confidencialidad 🔒 y que evalúen especialmente cualquier posible riesgo para otros usuarios 🛑. Si la investigación confirma una infracción, solicito que se adopten las medidas correspondientes según las políticas de WhatsApp ⚖️.\n\nGracias por revisar este informe 🙏."
+},
+
+"Option 18": {
+  "subject": "🚨 URGENT ⚠️ — Rapport de sécurité et demande d'examen approfondi du numéro {NUMBER} 📱",
+  body: "Bonjour équipe WhatsApp 👋,\n\nJe vous adresse ce rapport afin de signaler une activité préoccupante associée au numéro {NUMBER} 📞. Les informations dont je dispose indiquent un comportement qui mérite une vérification attentive 🔍 afin de déterminer s'il respecte les règles et standards de sécurité de WhatsApp 🛑. Je vous demande d'examiner les éléments concernés 📑 et de comparer les faits signalés avec vos politiques applicables. Je peux transmettre des captures d'écran 📸, des conversations 💬, des liens 🔗 et d'autres informations 📊 permettant de documenter la situation. Merci de traiter ce signalement de manière confidentielle 🔒 et de tenir compte de la sécurité des personnes potentiellement concernées 🛑. Toute mesure appropriée pourra être prise après vérification des faits ⚖️.\n\nMerci pour votre sérieux et votre coopération 🙏."
+},
+
+"Option 19": {
+  "subject": "🚨 AVISO URGENTE ⚠️ — Relatório detalhado e pedido de revisão de segurança do número {NUMBER} 📱",
+  body: "Olá, equipe de segurança do WhatsApp 👋,\n\nPor meio desta mensagem, desejo registrar um relatório relacionado ao número {NUMBER} 📞. A atividade associada ao número apresenta características que considero preocupantes e que justificam uma análise detalhada pela equipe responsável 🛑. Solicito a revisão das mensagens 💬, do comportamento da conta 📑 e de qualquer material relacionado ao caso para determinar se existe alguma violação das políticas da plataforma 🔍. Caso seja necessário, posso fornecer capturas de tela 📸, registros 💬, links 🔗 e outras informações 📊 que ajudem a confirmar os fatos. Peço que o conteúdo deste relatório seja tratado de forma confidencial 🔒 e que qualquer risco para outros usuários seja considerado durante a investigação 🛑. Se houver confirmação de irregularidades, solicito a aplicação das medidas previstas nas regras do serviço ⚖️.\n\nObrigado pela atenção e pela análise cuidadosa 🙏."
+},
+
+"Option 20": {
+  "subject": "🚨 FINAL URGENT REPORT ⚠️ — Immediate Safety Review Requested for Activity Associated With {NUMBER} 📱",
+  body: "Hello WhatsApp Safety Team 👋,\n\nI am submitting this report to request an urgent and detailed review of the activity associated with {NUMBER} 📞. The information available to me indicates behavior that may be inconsistent with WhatsApp's safety standards 🛑 and deserves investigation by the appropriate team. I respectfully request that the account 🔍, relevant communications 💬 and reported activity 📑 be examined carefully before any decision is made. I can provide screenshots 📸, message records 💬, links 🔗 and other supporting information 📊 if required to establish the facts. Please keep the information contained in this report confidential 🔒 and consider whether other users may be exposed to potential harm 🛑. If your investigation confirms a violation, I ask that the appropriate action be taken under the applicable WhatsApp policies ⚖️.\n\nThank you for taking this report seriously and reviewing it as soon as possible 🙏."
+},
+termux:{
+antispam:{title:"Anti Spam Git",desc:"Script anti-spam Termux",code:"pkg update && pkg upgrade -y\npkg install git python -y\ngit clone https://github.com/repo/antispam.git\ncd antispam\nbash install.sh"},
+antiban:{title:"Anti Ban Git",desc:"Protection anti-ban",code:"pkg install git curl -y\ngit clone https://github.com/repo/antiban.git\ncd antiban\nbash setup.sh"}
+}
+};
+
+let state={cat:null,opt:null,phone:''};
+
+window.onload=()=>{
+if(CFG.profileImage)document.getElementById('profileImg').src=CFG.profileImage;
+setTimeout(()=>{
+document.getElementById('splash').style.opacity='0';
+setTimeout(()=>{
+document.getElementById('splash').style.display='none';
+document.getElementById('app').style.display='block';
+document.getElementById('topbar').style.display='flex';
+},800);
+},2000);
+};
+
+function go(id){
+document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+window.scrollTo(0,0);
+}
+
+function toggleMenu(){
+document.getElementById('sideMenu').classList.toggle('show');
+document.getElementById('overlay').classList.toggle('show');
+}
+
+function goToCode(){
+if(document.getElementById('phoneInput').value.length<8){alert('Numéro invalide');return;}
+go('code');
+}
+
+function verifyCode(){
+if(document.getElementById('codeInput').value.toUpperCase()!==CFG.accessCode){alert('Code incorrect');return;}
+go('verifying');
+setTimeout(()=>go('home'),2500);
+}
+
+function openWaCategory(){go('wa-options');}
+
+function showOptions(cat){
+state.cat=cat;
+const opts=CFG.whatsapp[cat];
+const container=document.getElementById('opts-container');
+const title=cat==='vierge'?'NUMÉRO VIERGE':'NUMÉRO BLANK';
+const color=cat==='vierge'?'#00ff66':'#ff9500';
+document.getElementById('wa-cat-title').innerHTML=`<span style="color:${color}">${title}</span>`;
+container.innerHTML='';
+Object.keys(opts).forEach((name,i)=>{
+const div=document.createElement('div');
+div.className='option-card'+(cat==='blank'?' blank':'');
+div.innerHTML=`<div style="font-weight:700">${i+1}. ${name}</div><div style="font-size:.8rem;color:var(--muted)">5 emails</div>`;
+div.onclick=()=>selectOpt(name);
+container.appendChild(div);
+});
+document.getElementById('wa-cat-select').style.display='none';
+document.getElementById('wa-opts-list').style.display='block';
+}
+
+function backToCat(){
+document.getElementById('wa-opts-list').style.display='none';
+document.getElementById('wa-cat-select').style.display='block';
+}
+
+function selectOpt(name){
+state.opt=name;
+const color=state.cat==='vierge'?'#00ff66':'#ff9500';
+document.getElementById('selected-opt').innerHTML=`<div class="card" style="border-left-color:${color}"><div class="card-title" style="color:${color}">${name}</div><div class="card-desc">5 emails prêts à être envoyés</div></div>`;
+document.getElementById('wa-opts-list').style.display='none';
+document.getElementById('wa-input').style.display='block';
+}
+
+function backToOpts(){
+document.getElementById('wa-input').style.display='none';
+document.getElementById('wa-opts-list').style.display='block';
+}
+
+function launchEmails(){
+const phone=document.getElementById('waPhone').value.trim();
+if(!/^\+?\d{8,15}$/.test(phone)){alert('Numéro invalide');return;}
+state.phone=phone;
+const cfg=CFG.whatsapp[state.cat][state.opt];
+let delay=0;
+cfg.emails.forEach(e=>{
+setTimeout(()=>{
+const s=encodeURIComponent(e.subject.replace(/{NUMBER}/g,phone));
+const b=encodeURIComponent(e.body.replace(/{NUMBER}/g,phone));
+window.open(`mailto:${e.to}?subject=${s}&body=${b}`,'_blank');
+},delay);
+delay+=800;
+});
+setTimeout(()=>{
+alert(`✅ 5 emails ouverts\nCatégorie: ${state.cat.toUpperCase()}\nOption: ${state.opt}\nNuméro: ${phone}`);
+go('methods');
+document.getElementById('wa-cat-select').style.display='block';
+document.getElementById('wa-opts-list').style.display='none';
+document.getElementById('wa-input').style.display='none';
+},delay);
+}
+
+function showTx(key){
+const g=CFG.termux[key];
+document.getElementById('tx-title').innerText=g.title;
+document.getElementById('tx-desc').innerText=g.desc;
+document.getElementById('tx-code').innerText=g.code;
+go('tx-detail');
+}
+
+function copyCode(){
+navigator.clipboard.writeText(document.getElementById('tx-code').innerText);
+const btn=document.querySelector('.copy-btn');
+btn.innerText='COPIÉ!';
+setTimeout(()=>btn.innerText='COPIER',2000);
+}
+</script>
+</body>
+</html>
